@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZeroTrack · Lap comparison mockups</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #101517; color: #edf2ea; font: 16px/1.45 system-ui, sans-serif; }
+main { width: min(100% - 32px, 960px); margin: 44px auto; }
+header { margin-bottom: 24px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(40px, 7vw, 68px); letter-spacing: -.07em; line-height: 1; }
+header p { margin-top: 12px; color: #aebcb7; }
+.board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 345px), 1fr)); gap: 20px; }
+article { background: #1a2225; border: 1px solid #344144; border-radius: 24px; overflow: hidden; }
+.content { padding: 22px; }
+.venue { color: #aebcb7; font-size: .85rem; margin-bottom: 6px; }
+h2 { font-size: 1.55rem; letter-spacing: -.04em; }
+.result { color: #c8fa75; font-weight: 700; margin-top: 6px; }
+.map { background: #11191c; margin: 0 12px; border-radius: 16px; }
+canvas { display: block; width: 100%; height: auto; }
+.diagram { position: relative; }
+.marker { position: absolute; transform: translate(-50%, -50%); min-height: 42px; border: 1px solid #91a5a8; border-radius: 99px; padding: 0 10px; background: #172125; color: #edf2ea; font: 700 .82rem system-ui; cursor: pointer; }
+.marker[aria-pressed="true"] { background: #c8fa75; color: #172125; border-color: #c8fa75; }
+.pickers { display: flex; gap: 10px; margin-top: 15px; }
+.pickers label { flex: 1; color: #becac6; font-size: .8rem; }
+select { display: block; width: 100%; margin-top: 4px; padding: 8px; background: #11191c; color: #edf2ea; border: 1px solid #6d8184; border-radius: 8px; font: inherit; }
+details { margin-top: 20px; background: #1a2225; border: 1px solid #344144; border-radius: 20px; padding: 20px; }
+summary { cursor: pointer; font-weight: 700; }
+.telemetry { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 305px), 1fr)); gap: 24px; margin-top: 16px; }
+.telemetry label { display: block; margin-bottom: 16px; }
+input[type="range"] { width: 100%; accent-color: #c8fa75; }
+.readout { margin-top: 12px; font-size: .9rem; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 0; padding: 16px 18px; font-size: .81rem; }
+.legend span::before { content: ""; display: inline-block; width: 17px; margin: 0 7px 3px 0; border-top: 3px solid #c8fa75; }
+.legend .previous::before { border-color: #85bbff; border-top-style: dashed; }
+.row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #344144; }
+.row:last-child { border-bottom: 0; }
+.gain { color: #c8fa75; }
+.loss { color: #ffb299; }
+.note { color: #becac6; margin-top: 12px; font-size: .88rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>ZeroTrack</h1>
+    <p>Lap comparison concept for K1 Speed Carlsbad · Illustrative layout and sample data</p>
+  </header>
+  <section class="board" aria-label="Lap comparison mockups">
+    <article>
+      <div class="content">
+        <p class="venue">K1 Speed Carlsbad</p>
+        <h2>Compare your laps</h2>
+        <p class="result" id="overall" aria-live="polite"></p>
+        <div class="pickers">
+          <label>First lap<select id="first"><option value="0">Today · Lap 4</option><option value="1">Previous · Lap 6</option><option value="2">Today · Lap 2</option></select></label>
+          <label>Second lap<select id="second"><option value="0">Today · Lap 4</option><option value="1" selected>Previous · Lap 6</option><option value="2">Today · Lap 2</option></select></label>
+        </div>
+      </div>
+      <div class="map">
+        <div class="diagram">
+          <canvas id="track" width="840" height="480" role="img" aria-label="Illustrative track with the two selected lap traces."></canvas>
+          <button class="marker" style="left:72%;top:48%" data-turn="3" aria-pressed="true">Turn 3</button>
+          <button class="marker" style="left:32%;top:66%" data-turn="5" aria-pressed="false">Turn 5</button>
+        </div>
+        <div class="legend" id="track-legend"><span></span><span class="previous"></span></div>
+      </div>
+      <div class="content">
+        <p>Select a corner to compare the two lines up close.</p>
+      </div>
+    </article>
+    <article>
+      <div class="content">
+        <p class="venue">K1 Speed Carlsbad</p>
+        <h2 id="corner-heading">Turn 3 close-up</h2>
+        <p class="result" id="section-result" aria-live="polite"></p>
+      </div>
+      <div class="map">
+        <canvas id="corner" width="840" height="480" role="img" aria-label="Two lap traces through the selected corner. Shading near the exit marks uncertain position."></canvas>
+        <div class="legend" id="corner-legend"><span></span><span class="previous"></span></div>
+      </div>
+      <div class="content">
+        <p><strong id="line-summary"></strong></p>
+        <p class="note">The shaded stretch shows where your position was harder to estimate.</p>
+      </div>
+    </article>
+  </section>
+  <details id="advanced">
+    <summary>Advanced telemetry</summary>
+    <div class="telemetry">
+      <div class="map">
+        <canvas id="gg" width="840" height="560" role="img" aria-label="G–G plot of lateral and longitudinal acceleration, with a dashed sample grip reference."></canvas>
+        <div class="legend" id="gg-legend"><span></span><span class="previous"></span></div>
+      </div>
+      <div>
+        <label for="progress">Position through corner · <output id="position">50%</output></label>
+        <input id="progress" type="range" min="0" max="100" value="50">
+        <div id="readouts"></div>
+        <p class="result" id="grip-result"></p>
+        <p class="note">The dashed circle is an illustrative 1.2 g reference. A measured grip limit would need separate validation.</p>
+      </div>
+    </div>
+  </details>
+</main>
+<script>
+const colors = { road: '#2e3b40', edge: '#51626a', today: '#c8fa75', previous: '#85bbff' };
+
+function drawing(id) {
+  const context = document.getElementById(id).getContext('2d');
+  context.scale(2, 2);
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  return context;
+}
+
+function stroke(context, path, color, width, dash = []) {
+  context.strokeStyle = color;
+  context.lineWidth = width;
+  context.setLineDash(dash);
+  context.stroke(new Path2D(path));
+}
+
+function label(context, words, x, y, color = '#edf2ea') {
+  context.font = '700 11px system-ui';
+  const width = context.measureText(words).width + 14;
+  context.fillStyle = '#11191c';
+  context.fillRect(x - 7, y - 13, width, 19);
+  context.fillStyle = color;
+  context.fillText(words, x, y);
+}
+
+const track = drawing('track');
+const course = 'M 75 65 H 292 Q 350 65 350 108 Q 350 147 303 147 H 257 Q 232 147 232 171 Q 232 197 201 197 H 103 Q 62 197 62 162 Q 62 137 83 126 Q 104 114 104 99 Q 104 84 76 84 Q 62 84 62 74 Q 62 65 75 65 Z';
+const corner = drawing('corner');
+const gg = drawing('gg');
+const laps = [
+  { name: 'Today · Lap 4', short: 'Today’s Lap 4', time: 2846, sections: { 3: 242, 5: 198 },
+    path: 'M 77 65 H 292 Q 354 60 354 108 Q 352 152 303 151 H 257 Q 230 152 230 171 Q 231 199 201 200 H 103 Q 61 200 61 162 Q 61 137 83 125 Q 105 114 105 99 Q 105 83 76 82 Q 65 82 65 74 Q 65 66 77 65 Z' },
+  { name: 'Previous · Lap 6', short: 'Previous session’s Lap 6', time: 2888, sections: { 3: 273, 5: 186 },
+    path: 'M 77 69 H 292 Q 345 70 345 108 Q 345 143 303 143 H 257 Q 236 143 236 171 Q 236 194 201 194 H 103 Q 66 194 66 162 Q 66 138 85 128 Q 108 115 108 99 Q 108 81 76 80 Q 59 80 59 74 Q 59 69 77 69 Z' },
+  { name: 'Today · Lap 2', short: 'Today’s Lap 2', time: 2911, sections: { 3: 259, 5: 205 }, path: course }
+];
+const turns = {
+  3: { center: [[55, 181], [202, 181], [254, 181], [275, 151], [275, 120], [275, 89], [254, 59], [202, 59], [55, 59]],
+    offsets: [[-10, 5], [11, -6], [0, 3]], peaks: [1.12, .89, 1.02], exit: 'M 63 59 H 130' },
+  5: { center: [[358, 145], [250, 145], [190, 145], [166, 82], [120, 82], [75, 82], [55, 126], [55, 181]],
+    offsets: [[-3, 3], [-11, 7], [8, -3]], peaks: [.93, 1.08, .85], exit: 'M 55 145 V 181' }
+};
+const traceColors = [colors.today, colors.previous];
+const first = document.getElementById('first');
+const second = document.getElementById('second');
+const progress = document.getElementById('progress');
+let selectedTurn = 3;
+
+function showText(id, value) {
+  document.getElementById(id).textContent = value;
+}
+
+function compare(pair, value, scope) {
+  const difference = value(pair[0]) - value(pair[1]);
+  if (difference === 0) return 'Same time ' + scope;
+  return pair[difference < 0 ? 0 : 1].short + ' was ' + (Math.abs(difference) / 100).toFixed(2) + ' s faster ' + scope;
+}
+
+function linePath(points) {
+  return 'M ' + points.map(([x, y]) => x + ' ' + y).join(' L ');
+}
+
+function point(context, [x, y], color) {
+  context.beginPath();
+  context.arc(x, y, 5, 0, 2 * Math.PI);
+  context.fillStyle = color;
+  context.fill();
+  context.strokeStyle = '#11191c';
+  context.lineWidth = 1.5;
+  context.setLineDash([]);
+  context.stroke();
+}
+
+function acceleration(peak, fraction) {
+  const lateral = (selectedTurn === 3 ? 1 : -1) * peak * Math.sin(Math.PI * fraction);
+  const longitudinal = peak * .52 * Math.sin(Math.PI * (fraction - .5));
+  return { lateral, longitudinal, combined: Math.hypot(lateral, longitudinal) };
+}
+
+function cornerPoints(turn, startOffset, endOffset) {
+  const anchors = turn.center.map(([x, y], index) => [x, y + startOffset + (endOffset - startOffset) * index / (turn.center.length - 1)]);
+  return Array.from({ length: 101 }, (_, index) => {
+    const position = index * (anchors.length - 1) / 100;
+    const segment = Math.min(Math.floor(position), anchors.length - 2);
+    const t = position - segment;
+    const before = anchors[Math.max(0, segment - 1)];
+    const start = anchors[segment];
+    const end = anchors[segment + 1];
+    const after = anchors[Math.min(anchors.length - 1, segment + 2)];
+    return start.map((v, axis) => .5 * (
+      2 * v + (-before[axis] + end[axis]) * t +
+      (2 * before[axis] - 5 * v + 4 * end[axis] - after[axis]) * t ** 2 +
+      (-before[axis] + 3 * v - 3 * end[axis] + after[axis]) * t ** 3
+    ));
+  });
+}
+
+function render() {
+  const indices = [Number(first.value), Number(second.value)];
+  const pair = indices.map(index => laps[index]);
+  const turn = turns[selectedTurn];
+  const position = Number(progress.value);
+  const peaks = indices.map(index => turn.peaks[index]);
+
+  showText('overall', compare(pair, lap => lap.time, 'overall'));
+  showText('corner-heading', 'Turn ' + selectedTurn + ' close-up');
+  showText('section-result', compare(pair, lap => lap.sections[selectedTurn], 'through this corner'));
+  const wider = turn.offsets[indices[0]][0] > turn.offsets[indices[1]][0] ? 0 : 1;
+  showText('line-summary', pair[wider].short + ' appears to enter wider.');
+  showText('position', position + '%');
+  showText('grip-result', pair[peaks[0] > peaks[1] ? 0 : 1].short + ' came closest to the sample grip reference.');
+  document.querySelectorAll('.marker').forEach(marker => {
+    marker.setAttribute('aria-pressed', Number(marker.dataset.turn) === selectedTurn);
+  });
+  for (const id of ['track-legend', 'corner-legend', 'gg-legend']) {
+    document.getElementById(id).querySelectorAll('span').forEach((span, index) => {
+      span.textContent = pair[index].name;
+      if (id === 'track-legend') span.textContent += ' · ' + (pair[index].time / 100).toFixed(2) + ' s';
+    });
+  }
+
+  track.clearRect(0, 0, 420, 240);
+  stroke(track, course, colors.edge, 31);
+  stroke(track, course, colors.road, 27);
+  pair.forEach((lap, index) => stroke(track, lap.path, traceColors[index], 2.8, index ? [4, 5] : []));
+  stroke(track, 'M 163 52 V 80', '#edf2ea', 2, [2, 3]);
+  label(track, 'START / FINISH', 124, 39);
+
+  corner.clearRect(0, 0, 420, 240);
+  const center = linePath(cornerPoints(turn, 0, 0));
+  stroke(corner, center, colors.edge, 68);
+  stroke(corner, center, colors.road, 64);
+  stroke(corner, turn.exit, '#77914e80', 38);
+  const cornerTraces = indices.map(index => cornerPoints(turn, ...turn.offsets[index]));
+  cornerTraces.forEach((points, index) => stroke(corner, linePath(points), traceColors[index], 3, index ? [4, 5] : []));
+  if (document.getElementById('advanced').open) {
+    cornerTraces.forEach((points, index) => point(corner, points[position], traceColors[index]));
+  }
+  label(corner, 'Entry', selectedTurn === 3 ? 57 : 330, 225);
+  label(corner, 'Exit', 57, 24);
+
+  gg.clearRect(0, 0, 420, 280);
+  const scale = 81;
+  const plot = sample => [210 + sample.lateral * scale, 135 - sample.longitudinal * scale];
+  stroke(gg, 'M 83 135 H 337 M 210 26 V 244', '#51626a', 1);
+  gg.beginPath();
+  gg.arc(210, 135, 1.2 * scale, 0, Math.PI * 2);
+  gg.setLineDash([5, 5]);
+  gg.strokeStyle = '#91a5a8';
+  gg.stroke();
+  label(gg, 'Lateral acceleration (g)', 146, 263);
+  label(gg, 'Braking / acceleration (g)', 132, 19);
+  label(gg, '−1', 121, 151);
+  label(gg, '+1', 287, 151);
+  label(gg, '+1', 217, 57);
+  label(gg, '−1', 217, 220);
+  const readouts = document.getElementById('readouts');
+  readouts.replaceChildren();
+  peaks.forEach((peak, index) => {
+    const samples = Array.from({ length: 101 }, (_, step) => plot(acceleration(peak, step / 100)));
+    stroke(gg, linePath(samples), traceColors[index], 2.5, index ? [4, 5] : []);
+    const sample = acceleration(peak, position / 100);
+    point(gg, plot(sample), traceColors[index]);
+    const row = document.createElement('p');
+    row.className = 'readout';
+    row.textContent = pair[index].name + ' · ' + sample.lateral.toFixed(2) + ' g lateral · ' +
+      sample.longitudinal.toFixed(2) + ' g longitudinal · ' + sample.combined.toFixed(2) + ' g combined';
+    readouts.append(row);
+  });
+}
+
+function changeLap(changed, other) {
+  if (changed.value === other.value) other.value = changed.dataset.previous;
+  first.dataset.previous = first.value;
+  second.dataset.previous = second.value;
+  render();
+}
+
+first.dataset.previous = first.value;
+second.dataset.previous = second.value;
+first.addEventListener('change', () => changeLap(first, second));
+second.addEventListener('change', () => changeLap(second, first));
+progress.addEventListener('input', render);
+document.getElementById('advanced').addEventListener('toggle', render);
+document.querySelectorAll('.marker').forEach(marker => {
+  marker.addEventListener('click', () => {
+    selectedTurn = Number(marker.dataset.turn);
+    render();
+    if (matchMedia('(max-width: 730px)').matches) {
+      document.getElementById('corner-heading').scrollIntoView({ block: 'start' });
+    }
+  });
+});
+render();
+</script>
+</body>
+</html>
