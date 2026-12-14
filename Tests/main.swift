@@ -47,3 +47,9 @@ precondition(missed.stats("accel").maxGap == 1.8)
 precondition(missed.stats("accel").largestGap(missed.duration) > 7.99)
 precondition(!missed.warnings.isEmpty)
 print("Session tests passed: rates, gaps, stop, clock mismatch, lost index and interrupted file.")
+
+if CommandLine.arguments.count == 2 {
+    let destination = URL(fileURLWithPath: CommandLine.arguments[1])
+    try Data(contentsOf: writer.url).write(to: destination, options: .atomic)
+    try Data(contentsOf: partial.url).write(to: destination.appendingPathExtension("partial"), options: .atomic)
+}

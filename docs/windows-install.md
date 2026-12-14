@@ -4,7 +4,7 @@ ZeroTrack 0.1 is a personal test build for iPhone with iOS 17 or later. GitHub's
 
 ## Get the build
 
-1. Open [Build iPhone IPA](https://github.com/mikelethan11/ZeroTrack/actions/workflows/iphone.yml) while signed in to GitHub. Choose the latest successful run for the version you want. To request a fresh build choose **Run workflow**, select **main** and run it once. Normal pushes do not build. A maintainer can also push a tag starting with `iphone-`.
+1. Open [Build iPhone IPA](https://github.com/mikelethan11/ZeroTrack/actions/workflows/iphone.yml) while signed in to GitHub. Choose the latest successful run for the version you want. To request a fresh build choose **Run workflow**, select **main** and run it once. Normal pushes do not build. The optional simulator launch check creates a separate screenshot artifact. Download **ZeroTrack-iPhone** for the app itself. A maintainer can also push a tag starting with `iphone-`.
 2. In the run summary under **Artifacts**, download **ZeroTrack-iPhone**. Extract the outer ZIP on Windows. Keep `ZeroTrack.ipa` intact. Artifacts expire after 14 days, so keep a local copy.
 3. In PowerShell inside the folder containing the IPA, run `Get-FileHash .\ZeroTrack.ipa -Algorithm SHA256`. Compare with `SHA256.txt` and the checksum printed in the job log. Only install a build from a revision you trust.
 
@@ -24,3 +24,11 @@ ZeroTrack 0.1 is a personal test build for iPhone with iOS 17 or later. GitHub's
 - A gap over 250 ms is a diagnostic warning. Review actual sample timing even on a green result. Do a separate recovery test by closing the app after ten seconds of recording, then reopening it. An interrupted entry should retain flushed samples. A force-close can lose the last buffer.
 
 Keep the phone secured and do not interact with it while driving. Bring the laptop, USB cable, IPA and internet access to the track in case signing expires. Save each export, official lap sheet and rough pit notes after parking.
+
+## Downloading on iPhone and refreshing over Wi-Fi
+
+You can open the Actions link in Safari while signed in to GitHub and download the ZIP to Files. The GitHub app may send you to the browser. The unsigned IPA cannot launch directly from Files. For this route, do the initial signing and installation on Windows. There is no need to carry the computer while recording.
+
+For subsequent refreshes, enable Wi-Fi sync for the paired iPhone in iTunes on Windows, apply the setting while connected by USB, then enable Sideloadly's automatic refresh option for the app. Keep the Sideloadly daemon running on an awake PC on the same network as the iPhone and confirm that it can see the phone over Wi-Fi. Refresh while the signing is still valid. If discovery or signing fails, reconnect by USB and re-sign manually. Downloading the same IPA again does not renew a signature.
+
+A future TestFlight build would let testers install directly on the phone. It requires Apple Developer Program access, a signed distribution build and App Store Connect setup. The current workflow does not use those services.

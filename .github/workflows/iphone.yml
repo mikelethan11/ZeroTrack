@@ -2,6 +2,11 @@ name: Build iPhone IPA
 
 on:
   workflow_dispatch:
+    inputs:
+      smoke:
+        description: Also check launch in an iPhone simulator
+        type: boolean
+        default: false
   push:
     tags: ['iphone-*']
 
@@ -19,7 +24,7 @@ jobs:
           persist-credentials: false
       - name: Test the recorder and build an unsigned device IPA
         run: bash scripts/build-iphone.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: ZeroTrack-iPhone
           path: |
@@ -28,3 +33,13 @@ jobs:
             build/windows-install.md
           if-no-files-found: error
           retention-days: 14
+      - name: Launch the app in an iPhone simulator
+        if: inputs.smoke || startsWith(github.ref, 'refs/tags/iphone-')
+        run: bash scripts/smoke-iphone.sh
+      - uses: actions/upload-artifact@v6
+        if: inputs.smoke || startsWith(github.ref, 'refs/tags/iphone-')
+        with:
+          name: ZeroTrack-Simulator
+          path: build/ZeroTrack-Simulator.png
+          if-no-files-found: error
+          retention-days: 7
