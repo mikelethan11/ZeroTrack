@@ -2,7 +2,7 @@
 
 ## First visit
 
-If the recorder is still being built, save the official timing results and record the layout, direction, timing-line landmark and pit landmarks. Those are useful on their own. When the recorder is ready, the minimum useful package is **one raw phone recording, the matching official timing sheet, and the session notes below**.
+Before relying on the iPhone recorder, complete the [capture and export checks](windows-install.md#test-before-driving). Use foreground Pocket mode for the pilot if screen lock interrupts recording. If you cannot record, save the official timing results and record the layout, direction, timing-line landmark and pit landmarks. Those are useful on their own. When the recorder is ready, the minimum useful package is **one raw phone recording, the matching official timing sheet, and the session notes below**.
 
 Capture a couple of ordinary sessions if convenient. More sessions on another day or kart help check how well the estimates transfer. Optional footage is most valuable where it independently shows the timing line or the kart at a corner landmark. Capture it only where the venue permits it. Record notes after stopping and keep normal driving and venue rules throughout. Natural contact or slides can be annotated if they happen. The study works without deliberately producing either.
 
@@ -19,7 +19,7 @@ Capture a couple of ordinary sessions if convenient. More sessions on another da
 | Date, local time, venue session or heat ID | |
 | Kart number or fleet type, if visible | |
 | Phone model, OS, pocket side and approximate orientation | |
-| Screen locked during run, battery before and after if handy | |
+| Pocket mode or screen lock, sensor gap warnings, battery before and after if handy | |
 | Where the kart waited at start and where it stopped at the end | |
 | Official timing file or photo, with lap numbers in order | |
 | Raw recording file, if available | |

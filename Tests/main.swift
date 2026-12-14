@@ -12,7 +12,8 @@ let meta = fixture()
 let writer = try SessionLog(folder: folder, info: meta)
 for i in 0..<600 {
     for name in Run.streams {
-        try writer.append(Entry(type: name, t: Double(i) / 200, values: [0, 3, 4]))
+        let values: [Double] = name == "motion" ? [0, 0, 0, 0, 0, -1, 1, 0, 0, 0] : [0, 3, 4]
+        try writer.append(Entry(type: name, t: Double(i) / 200, values: values))
     }
 }
 try writer.append(Entry(type: "background", t: 3))

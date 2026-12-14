@@ -8,19 +8,23 @@
 
 **Spec** — [ZeroTrack product and telemetry spec](../specs/2026-12-10-zerotrack-design.md)
 
-## Private iPhone pilot from Windows
+## Personal iPhone pilot from Windows
 
-1. Edit ZeroTrack on Windows or in the current workspace and push the source to a private GitHub repository. Add a manually triggered Actions workflow so iOS builds run when a device build is needed. Check the repository's available macOS runner allowance before running it.
+The [Windows install and test guide](../../windows-install.md) covers the current pilot. Apple signing happens on the Windows PC. The public repository contains source and test fixtures. Keep real recordings, timing sheets and credentials private.
+
+1. Edit ZeroTrack on Windows or in the current workspace and push the source. The [iPhone workflow](../../../.github/workflows/iphone.yml) runs manually or when a maintainer pushes an `iphone-*` tag.
 2. In the GitHub Actions tab, start the workflow. The hosted macOS runner uses Xcode to compile the recorder for a physical iPhone, packages the unsigned app as an IPA, and uploads it as a build artifact. Everything on the Mac runs automatically. Diagnose build failures from the Actions logs.
 3. Download and extract the artifact on Windows. Connect the iPhone over USB, trust the computer and use a Windows sideloading tool such as Sideloadly to sign and install the IPA with a free Apple Account. Keep Apple Account credentials out of GitHub. Enable Developer Mode if iOS prompts for it. Confirm the app launches and exports a readable session.
-4. Disconnect USB and run a full session-length test with the phone locked. Check accelerometer and gyroscope timestamps independently for continuous coverage, achieved rates and gaps. Installation success and capture reliability are separate checks.
+4. Disconnect USB and run separate full session-length tests in foreground Pocket mode and with the phone locked. Check accelerometer and gyroscope timestamps independently for continuous coverage, achieved rates and gaps. Installation success and capture reliability are separate checks.
 5. Verify signing validity before the Carlsbad trip. Free signing generally lasts seven days. Bring the Windows laptop, a USB data cable and the IPA for backup. Re-sign before the visit if needed, and verify that the app still opens before the first heat. Save session exports outside the app.
 
 ### GitHub Actions budget
 
-For planning, use GitHub Free's published private-repository allowance of 2,000 Actions minutes per month and the 10× multiplier for standard macOS runners. That gives about 200 minutes of Mac runtime per month if no other jobs draw on the same allowance. At 5 minutes per build, budget about 40 runs. At 10 minutes per build, budget about 20. Failed runs also use runner time. These figures are estimates. Confirm the current quota and multiplier in GitHub billing before the first run. [GitHub Actions billing documentation](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+The repository is currently public. Standard GitHub-hosted runners are free for public repositories. The [first tagged build](https://github.com/mikelethan11/ZeroTrack/actions/runs/49220121758) used Xcode 16.4 and took about a minute without simulator launch checks.
 
-Trigger builds manually and use the first run's measured duration to update the estimate. Download and keep a copy of the IPA that passes the device test. Re-signing that IPA on Windows uses zero GitHub Actions minutes.
+If the repository moves to private hosting, check the current quota in GitHub billing. For planning, use GitHub Free's published private-repository allowance of 2,000 Actions minutes per month and the 10× multiplier for standard macOS runners. That gives about 200 minutes of Mac runtime per month if no other jobs draw on the same allowance. At 5 minutes per build, budget about 40 runs. At 10 minutes per build, budget about 20. Failed runs also use runner time. These figures are estimates. Confirm the current quota and multiplier before using private runners. [GitHub Actions billing documentation](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+
+Trigger builds manually for ordinary updates. Download and keep a copy of the IPA that passes the device test. Re-signing that IPA on Windows uses zero GitHub Actions minutes.
 
 ## Build and validation order
 
