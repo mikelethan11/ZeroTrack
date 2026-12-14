@@ -1,0 +1,30 @@
+name: Build iPhone IPA
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['iphone-*']
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    name: Test and package ZeroTrack for iPhone
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Test the recorder and build an unsigned device IPA
+        run: bash scripts/build-iphone.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZeroTrack-iPhone
+          path: |
+            build/ZeroTrack.ipa
+            build/SHA256.txt
+            docs/windows-install.md
+          if-no-files-found: error
+          retention-days: 14
