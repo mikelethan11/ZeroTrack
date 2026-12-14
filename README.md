@@ -13,9 +13,13 @@ The circuit drawing is illustrative. This pilot captures the data needed to vali
 ## Build
 
 - The native target in `iOS/ZeroTrack.xcodeproj` uses SwiftUI and Core Motion, iOS 17+, with no third-party dependencies.
-- GitHub Actions runs `bash scripts/build-iphone.sh` on a standard macOS runner only for a manual request or a pushed `iphone-*` tag. It tests the storage and diagnostics code, builds for arm64 iPhone, checks the app and packages `Payload/ZeroTrack.app` in an unsigned IPA. Apple credentials stay off CI. Tag builds also check simulator launch and capture a screenshot. For manual builds, select that check only when needed.
-- On a Mac with Xcode, the same script produces `build/ZeroTrack.ipa`. For ordinary development on Windows, edit source and use the GitHub workflow to compile.
+- GitHub Actions runs `bash scripts/build-iphone.sh` on a standard macOS runner only for a manual request or a pushed `iphone-*` tag. It tests the storage and diagnostics code, builds for arm64 iPhone, checks the app and packages `Payload/ZeroTrack.app` in an unsigned IPA. Apple credentials stay off CI. Tag builds also check simulator launch and capture six screenshots. For manual builds, select that check only when needed.
+- On a Mac with Xcode, the same script produces `build/ZeroTrack.ipa`. The screenshots use sample sessions only when compiled for the simulator with the SCREENSHOTS flag. For ordinary development on Windows, edit source and use the GitHub workflow to compile.
 - The repository is public. Never commit session logs, private keys, provisioning profiles or Apple Account credentials.
+
+## Visual design
+
+The app uses a neutral palette. The upright wordmark has a white stroke with a colored center following local curvature. Green marks straight segments and red marks tighter bends. The app icon uses the same Z. The rendered artwork is bundled in the asset catalog. To regenerate it manually from the repository root with Node and Inkscape installed, run `node scripts/wordmark.mjs | bash`.
 
 ## Export schema 1
 

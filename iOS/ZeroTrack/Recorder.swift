@@ -25,8 +25,49 @@ final class Recorder: ObservableObject {
 
     init() {
         UIDevice.current.isBatteryMonitoringEnabled = true
+        #if SCREENSHOTS && targetEnvironment(simulator)
+        let flags = ProcessInfo.processInfo.arguments
+        if flags.contains(where: { $0.hasPrefix("preview-") }) {
+            UserDefaults.standard.set("17", forKey: "kart")
+            if flags.contains("preview-Recording") || flags.contains("preview-Pocket") {
+                current = Self.sample(225, ago: 225, finished: false)
+            } else if flags.contains("preview-Review") || flags.contains("preview-Sessions") {
+                sessions = [Self.sample(381, ago: 900), Self.sample(394, ago: 3600)]
+            }
+            return
+        }
+        #endif
         reload()
     }
+
+    #if SCREENSHOTS && targetEnvironment(simulator)
+    // Synthetic data solely to exercise the existing views in simulator captures.
+    private static func sample(_ seconds: Int, ago: Double, finished: Bool = true) -> Run {
+        let info = RunInfo(id: UUID(), started: Date().addingTimeInterval(-ago), uptime: 0,
+                           venue: "K1 Speed · Carlsbad", kart: "17", pocket: "Right",
+                           model: "Simulator", os: UIDevice.current.systemVersion, build: "Preview", battery: 0.82)
+        var run = Run(info: info)
+        run.duration = Double(seconds)
+        run.complete = finished
+        run.batteryEnd = finished ? 0.79 : nil
+        for stream in Run.streams {
+            var stats = StreamStats()
+            let hz = stream == "mag" || stream == "motion" ? 100 : 200
+            stats.count = seconds * hz
+            stats.first = 0.012
+            stats.last = Double(seconds) - 0.01
+            stats.maxGap = hz == 100 ? 0.022 : 0.015
+            run.streams[stream] = stats
+        }
+        for index in 0..<(seconds * 4) {
+            let t = Double(index) / 4
+            let bend = abs(sin(t * 0.72) + sin(t * 1.33) * 0.60)
+            let motion = 0.36 + 0.55 * abs(cos(t * 0.34))
+            run.rotation.append(0.05 + motion * bend + 0.09 * abs(sin(t * 17)))
+        }
+        return run
+    }
+    #endif
 
     private var battery: Double? {
         let value = UIDevice.current.batteryLevel

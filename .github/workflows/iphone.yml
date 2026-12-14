@@ -40,6 +40,6 @@ jobs:
         if: inputs.smoke || startsWith(github.ref, 'refs/tags/iphone-')
         with:
           name: ZeroTrack-Simulator
-          path: build/ZeroTrack-Simulator.png
+          path: build/Screens/*.png
           if-no-files-found: error
           retention-days: 7

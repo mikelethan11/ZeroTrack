@@ -1,9 +1,9 @@
 import SwiftUI
 
-private let lime = Color(red: 0.78, green: 0.98, blue: 0.41)
-private let ink = Color(red: 0.05, green: 0.075, blue: 0.08)
-private let slate = Color(red: 0.10, green: 0.14, blue: 0.15)
-private let muted = Color(red: 0.66, green: 0.73, blue: 0.74)
+private let paper = Color(white: 0.965)
+private let ink = Color(white: 0.057)
+private let slate = Color(white: 0.116)
+private let muted = Color(white: 0.72)
 
 private func clock(_ seconds: Double) -> String {
     let n = max(0, Int(seconds))
@@ -22,7 +22,7 @@ private extension View {
             .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.06)))
     }
 
-    func action(_ color: Color = lime) -> some View {
+    func action(_ color: Color = paper) -> some View {
         self.font(.headline).foregroundStyle(ink).frame(maxWidth: .infinity, minHeight: 58)
             .background(color, in: RoundedRectangle(cornerRadius: 18))
     }
@@ -38,7 +38,7 @@ struct ZeroTrack: App {
             Dashboard()
                 .environmentObject(recorder)
                 .preferredColorScheme(.dark)
-                .tint(lime)
+                .tint(paper)
                 .alert("Recorder", isPresented: Binding(get: { recorder.problem != nil },
                                                        set: { if !$0 { recorder.problem = nil } })) {
                     Button("OK") { recorder.problem = nil }
@@ -64,6 +64,10 @@ private struct Dashboard: View {
     @State private var shield = false
     @State private var confirmStop = false
     @State private var all = false
+    #if SCREENSHOTS && targetEnvironment(simulator)
+    @State private var showReview = false
+    @State private var presented = false
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -92,6 +96,23 @@ private struct Dashboard: View {
             .onChange(of: recorder.current?.id) { _, new in
                 if new == nil { shield = false }
             }
+            #if SCREENSHOTS && targetEnvironment(simulator)
+            .navigationDestination(isPresented: $showReview) {
+                if let item = recorder.sessions.first {
+                    RunDetails(run: item, url: recorder.url(item))
+                }
+            }
+            .onAppear {
+                guard !presented else { return }
+                presented = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    let flags = ProcessInfo.processInfo.arguments
+                    setup = flags.contains("preview-Setup")
+                    shield = flags.contains("preview-Pocket")
+                    showReview = flags.contains("preview-Review")
+                }
+            }
+            #endif
             .sheet(isPresented: $setup) {
                 NavigationStack {
                     Form {
@@ -125,13 +146,15 @@ private struct Dashboard: View {
 
     private var brand: some View {
         HStack(spacing: 10) {
-            Image(systemName: "flag.checkered.2.crossed").foregroundStyle(lime)
-            Text("ZeroTrack").italic().tracking(-1)
+            Image("Wordmark")
+                .resizable().scaledToFit()
+                .frame(maxWidth: 182, maxHeight: 33, alignment: .leading)
+                .accessibilityLabel("ZeroTrack")
             Spacer()
             if recorder.current == nil {
                 Label("GPS off", systemImage: "location.slash").font(.caption.bold()).foregroundStyle(muted)
             } else {
-                Label("LIVE", systemImage: "circle.fill").font(.caption.bold()).foregroundStyle(.orange)
+                Label("LIVE", systemImage: "circle.fill").font(.caption.bold()).foregroundStyle(paper)
             }
         }
         .font(.title2.weight(.heavy)).padding(.top, 12)
@@ -142,7 +165,7 @@ private struct Dashboard: View {
             Button { setup = true } label: {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text("NEXT SESSION").font(.caption.bold()).tracking(1.6).foregroundStyle(lime)
+                        Text("NEXT SESSION").font(.caption.bold()).tracking(1.6).foregroundStyle(muted)
                         Spacer()
                         Image(systemName: "slider.horizontal.3").foregroundStyle(muted)
                     }
@@ -182,7 +205,7 @@ private struct Dashboard: View {
                 .font(.footnote).foregroundStyle(muted)
             Button { confirmStop = true } label: {
                 Label(recorder.saving ? "Saving…" : "Stop recording", systemImage: "stop.fill")
-                    .action(.orange)
+                    .action(Color(white: 0.78))
             }.disabled(recorder.saving)
         }
     }
@@ -227,7 +250,7 @@ private struct PocketShield: View {
         ZStack {
             Color.black.ignoresSafeArea()
             VStack(spacing: 30) {
-                Label("Recording", systemImage: "record.circle").foregroundStyle(lime.opacity(0.6))
+                Label("Recording", systemImage: "record.circle").foregroundStyle(paper.opacity(0.6))
                 Text("Hold to exit pocket mode").padding(24)
                     .foregroundStyle(.gray).overlay(Capsule().stroke(.gray.opacity(0.5)))
                     .contentShape(Capsule())
@@ -244,7 +267,7 @@ private struct RunStatus: View {
         let ok = run.complete && !run.hasGaps && run.warnings.isEmpty
         let title = !run.complete ? "Interrupted" : (ok ? "Both sensors recorded" : "Check recording")
         Label(title, systemImage: ok ? "checkmark.circle" : "exclamationmark.triangle")
-            .font(.caption.bold()).foregroundStyle(ok ? lime : Color.orange)
+            .font(.caption.bold()).foregroundStyle(ok ? muted : paper)
     }
 }
 
@@ -262,7 +285,7 @@ private struct RunDetails: View {
                     RunStatus(run: run)
                 }
                 if !run.complete {
-                    Text("Only the saved portion is shown. The end of the session is unknown.").foregroundStyle(.orange)
+                    Text("Only the saved portion is shown. The end of the session is unknown.").foregroundStyle(paper)
                 }
                 ShareLink(item: url) { Label("Export recording", systemImage: "square.and.arrow.up").action() }
                 Trace(values: run.rotation, live: false).card()
@@ -274,7 +297,7 @@ private struct RunDetails: View {
                     LabeledContent("Background entries", value: "\(run.backgroundCount)")
                     LabeledContent("Device", value: "\(run.info.model) · iOS \(run.info.os)")
                 }.font(.subheadline).card()
-                Text("Gaps include the start and end of the recording. An orange reading means missing data, out-of-order samples or a gap over 250 ms. Export the log before reinstalling.")
+                Text("Gaps include the start and end of the recording. An underlined gap means missing data, out-of-order samples or a gap over 250 ms. Export the log before reinstalling.")
                     .foregroundStyle(muted).font(.footnote)
             }.padding(18)
         }
@@ -303,13 +326,15 @@ private struct SensorList: View {
                         Text("\(s.count)")
                         Text(String(format: "%.0f Hz", s.effectiveRate(run.duration)))
                         Text(s.count == 0 ? "—" : gap < 1 ? String(format: "%.0f ms", gap*1000) : String(format: "%.1f s", gap))
-                            .foregroundStyle(issue ? Color.orange : lime)
+                            .foregroundStyle(issue ? paper : muted)
+                            .fontWeight(issue ? .bold : .regular)
+                            .underline(issue)
                     }
                 }
             }
             .font(.subheadline.monospacedDigit()).minimumScaleFactor(0.65).lineLimit(1)
             .frame(maxWidth: .infinity)
-            ForEach(run.warnings, id: \.self) { warning in Text(warning).font(.footnote).foregroundStyle(.orange) }
+            ForEach(run.warnings, id: \.self) { warning in Text(warning).font(.footnote).foregroundStyle(paper) }
         }
     }
 }
@@ -334,7 +359,7 @@ private struct Trace: View {
                     let height = max(1.5, CGFloat(value / maximum) * size.height)
                     let w = size.width / CGFloat(n)
                     let rect = CGRect(x: CGFloat(i)*w, y: size.height-height, width: max(1, w-1), height: height)
-                    context.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(value == 0 ? muted : lime))
+                    context.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(value == 0 ? muted : paper))
                 }
             }.frame(height: 62)
             Text(String(format: "Peak %.2f rad/s  ·  All phone axes", values.max() ?? 0))
@@ -370,11 +395,11 @@ private struct CircuitArt: View {
             turn(49,134,107,68,70,80)
             turn(49,87,53,111,29,105)
             turn(0,97,10,54,46,48)
-            for (width, color) in [(CGFloat(17), ink), (CGFloat(7), lime.opacity(0.22)), (CGFloat(3), lime)] {
+            for (width, color) in [(CGFloat(17), ink), (CGFloat(7), paper.opacity(0.16)), (CGFloat(3), paper)] {
                 context.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
             }
             context.fill(Path(ellipseIn: CGRect(x: 150, y: 22, width: 15, height: 15)), with: .color(ink))
-            context.fill(Path(ellipseIn: CGRect(x: 153, y: 25, width: 9, height: 9)), with: .color(.white))
+            context.fill(Path(ellipseIn: CGRect(x: 153, y: 25, width: 9, height: 9)), with: .color(paper))
         }.accessibilityHidden(true)
     }
 }
