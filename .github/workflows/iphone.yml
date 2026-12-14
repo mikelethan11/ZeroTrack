@@ -25,6 +25,6 @@ jobs:
           path: |
             build/ZeroTrack.ipa
             build/SHA256.txt
-            docs/windows-install.md
+            build/windows-install.md
           if-no-files-found: error
           retention-days: 14
