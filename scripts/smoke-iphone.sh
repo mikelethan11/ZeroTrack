@@ -22,11 +22,13 @@ xcodebuild -project iOS/ZeroTrack.xcodeproj -target ZeroTrack -configuration Deb
 app="$PWD/build/Simulator/ZeroTrack.app"
 bundle="$(plutil -extract CFBundleIdentifier raw -o - "$app/Info.plist")"
 xcrun simctl install "$device" "$app"
-launch="$(xcrun simctl launch "$device" "$bundle")"
-echo "$launch"
-pid="${launch##* }"
-sleep 6
-kill -0 "$pid"
-xcrun simctl io "$device" screenshot build/ZeroTrack-Simulator.png
-test -s build/ZeroTrack-Simulator.png
-echo "Simulator launch passed for $bundle."
+mkdir -p build/Screens
+for screen in Home Setup Recording Pocket Sessions Review; do
+    launch="$(xcrun simctl launch "$device" "$bundle" "preview-$screen")"
+    echo "$screen $launch"
+    pid="${launch##* }"
+    sleep 5
+    kill -0 "$pid"
+    xcrun simctl io "$device" screenshot "build/Screens/$screen.png"
+    xcrun simctl terminate "$device" "$bundle"
+done

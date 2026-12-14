@@ -1,0 +1,21 @@
+name: Simulator screenshots
+on:
+  push:
+    branches: ['preview/ios-screens']
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: bash scripts/smoke-iphone.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ZeroTrack-Screens
+          path: build/Screens/*.png
+          retention-days: 7
+          if-no-files-found: error

@@ -64,6 +64,10 @@ private struct Dashboard: View {
     @State private var shield = false
     @State private var confirmStop = false
     @State private var all = false
+    #if targetEnvironment(simulator)
+    @State private var showReview = false
+    @State private var presented = false
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -92,6 +96,23 @@ private struct Dashboard: View {
             .onChange(of: recorder.current?.id) { _, new in
                 if new == nil { shield = false }
             }
+            #if targetEnvironment(simulator)
+            .navigationDestination(isPresented: $showReview) {
+                if let item = recorder.sessions.first {
+                    RunDetails(run: item, url: recorder.url(item))
+                }
+            }
+            .onAppear {
+                guard !presented else { return }
+                presented = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    let flags = ProcessInfo.processInfo.arguments
+                    setup = flags.contains("preview-Setup")
+                    shield = flags.contains("preview-Pocket")
+                    showReview = flags.contains("preview-Review")
+                }
+            }
+            #endif
             .sheet(isPresented: $setup) {
                 NavigationStack {
                     Form {
